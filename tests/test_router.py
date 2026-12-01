@@ -2,7 +2,7 @@ import httpx
 import pytest
 
 from cachet.policies import PrefixAffinity, RoundRobin
-from cachet.router import CompletionRouter, build_policy, create_app
+from cachet.router import CompletionRouter, build_policy, create_app, parse_backends
 
 
 async def test_request_counter_decreases_after_success():
@@ -77,6 +77,8 @@ async def test_proxy_exposes_non_streaming_completions_only():
         json={"prompt": "shared prefix", "stream": True},
     )
     chat = await proxy_client.post("/v1/chat/completions", json={"messages": []})
+    malformed = await proxy_client.post("/v1/completions", content=b"{not json")
+    not_object = await proxy_client.post("/v1/completions", json=["prompt"])
 
     assert response.status_code == 200
     assert response.json() == {"choices": [{"text": "routed"}]}
@@ -84,6 +86,8 @@ async def test_proxy_exposes_non_streaming_completions_only():
     assert float(response.headers["x-cachet-router-overhead-seconds"]) >= 0
     assert streaming.status_code == 400
     assert chat.status_code == 404
+    assert malformed.status_code == 400
+    assert not_object.status_code == 400
     await proxy_client.aclose()
     await backend_client.aclose()
 
@@ -96,3 +100,14 @@ def test_router_policy_configuration_rejects_unknown_names():
     )
     with pytest.raises(ValueError, match="unknown policy"):
         build_policy("random", ["one"], block_size=128)
+
+
+def test_backend_parsing_rejects_malformed_and_duplicate_names():
+    assert parse_backends(["one=http://a", "two=http://b?x=1"]) == {
+        "one": "http://a",
+        "two": "http://b?x=1",
+    }
+    with pytest.raises(ValueError, match="NAME=BASE_URL"):
+        parse_backends(["http://a"])
+    with pytest.raises(ValueError, match="duplicate"):
+        parse_backends(["one=http://a", "one=http://b"])

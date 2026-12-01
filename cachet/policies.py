@@ -45,10 +45,13 @@ class PrefixAffinity:
         block_size: int,
         load_factor: float = 1.25,
         virtual_nodes: int = 128,
+        max_prefix_blocks: int | None = None,
     ) -> None:
         self.replicas = _require_replicas(replicas)
         if block_size <= 0:
             raise ValueError("block_size must be positive")
+        if max_prefix_blocks is not None and max_prefix_blocks <= 0:
+            raise ValueError("max_prefix_blocks must be positive")
         if load_factor < 1:
             raise ValueError("load_factor must be at least one")
         if virtual_nodes <= 0:
@@ -56,6 +59,7 @@ class PrefixAffinity:
 
         self.block_size = block_size
         self.load_factor = load_factor
+        self.max_prefix_blocks = max_prefix_blocks
         ring = []
         for replica in self.replicas:
             for vnode in range(virtual_nodes):
@@ -69,7 +73,11 @@ class PrefixAffinity:
         return int.from_bytes(hashlib.blake2b(value, digest_size=16).digest(), "big")
 
     def prefix_key(self, token_ids: Sequence[int]) -> bytes:
-        full_token_count = len(token_ids) // self.block_size * self.block_size
+        # Without a cap, any unique suffix of at least one block gives each request its own key.
+        full_blocks = len(token_ids) // self.block_size
+        if self.max_prefix_blocks is not None:
+            full_blocks = min(full_blocks, self.max_prefix_blocks)
+        full_token_count = full_blocks * self.block_size
         digest = hashlib.blake2b(digest_size=16)
         for token_id in token_ids[:full_token_count]:
             digest.update(struct.pack(">Q", token_id))

@@ -60,6 +60,18 @@ def test_incomplete_trailing_block_does_not_change_prefix_key_or_placement():
     assert policy.choose(complete + [1], {}) == policy.choose(complete + [2] * 127, {})
 
 
+def test_max_prefix_blocks_ignores_unique_suffix_blocks():
+    shared = list(range(128))
+    first = shared + [7] * 128
+    second = shared + [8] * 128
+    capped = PrefixAffinity(REPLICAS, block_size=128, max_prefix_blocks=1)
+
+    assert capped.prefix_key(first) == capped.prefix_key(second)
+    assert capped.choose(first, {}) == capped.choose(second, {})
+    with pytest.raises(ValueError, match="max_prefix_blocks"):
+        PrefixAffinity(REPLICAS, block_size=128, max_prefix_blocks=0)
+
+
 def test_bounded_load_invariant_under_synthetic_arrivals():
     load_factor = 1.25
     replicas = REPLICAS[:4]

@@ -20,8 +20,14 @@ P × L > C
 P × L < N × C
 ```
 
+The window is necessary, not sufficient: the hash must also spread prefixes so that each
+replica's preferred share fits in `C`. With only a few prefixes it often does not; E1 below is an
+example.
+
 Cachet hashes tokenizer-aligned complete blocks onto a consistent-hash ring. When the preferred
 replica would exceed `ceil(1.25 × mean outstanding load)`, it walks to the next eligible replica.
+By default the key covers every complete block of the prompt, so a unique suffix of one block or
+more gives each request its own key; `--max-prefix-blocks` limits the key to the leading blocks.
 
 ```mermaid
 flowchart LR
@@ -58,10 +64,22 @@ seed is shown; the result is **negative**.
 
 ![E1 latency and cache-hit evidence](results/e1-2026-12-01.png)
 
-Prefix affinity improved both cache reuse and p50 TTFT only for seed 33. At this offered load,
-cold 4K-token prefills saturated the shared CPU; bounded-load spillover split prefixes and seed 22
-reached ten outstanding requests. That harmful case is part of the result, not tuned away. Raw
-records: [`results/e1-2026-12-01.json`](results/e1-2026-12-01.json). Interpretation:
+Prefix affinity improved both cache reuse and p50 TTFT only for seed 33. The main cause is
+placement. With four keys, the hash ring sent prefixes 0, 1 and 3 to replica 2 and only prefix 2
+to replica 1. Replica 2's preferred working set was 11,904 tokens against a 10,880-token cache,
+and three quarters of arrivals preferred it. Bounded-load spillover then copied those prefixes
+onto replica 1 as well, and cold 4K-token prefills on the shared CPU turned that into queueing;
+seed 22 reached ten outstanding requests. The prompts are identical across seeds, so all three
+seeds tested this one skewed placement and varied only request order. Four random keys split 2–2
+across two replicas only 37.5% of the time.
+
+Seed 22's prefix-affinity latency also includes host contention. vLLM's own TTFT histogram
+averaged 151 s against the client's 222 s, and one routing decision took 13.9 s. The direction
+holds, since vLLM's mean for round robin was 32 s, but the magnitude is not engine time alone. In
+the other five runs, client and server means agree within 0.4 s.
+
+That harmful case is part of the result, not tuned away. Raw records:
+[`results/e1-2026-12-01.json`](results/e1-2026-12-01.json). Interpretation:
 [`notes/experiments.md`](notes/experiments.md).
 
 ## Reproduce
@@ -135,6 +153,9 @@ Tests and lint:
 - Two processes share one CPU and unified-memory system; they are not independent GPU replicas.
 - The model is small and the official macOS CPU backend is experimental.
 - The measured E1 offered load exceeded this machine's cold-prefill service rate.
+- E1's preferred placement was 3:1, so it did not test the balanced case the capacity window
+  assumes. Every seed shared that placement.
+- Each seed ran round robin first and prefix affinity second; policy order was not alternated.
 - The default policy infers affinity from tokenizer-aligned prompt blocks; it does not maintain an
   exact fleet-wide KV index.
 - The proxy supports non-streaming `/v1/completions` only. E1 streamed directly from the selected

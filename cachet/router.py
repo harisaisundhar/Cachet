@@ -68,7 +68,7 @@ class CompletionRouter:
         async with self._lock:
             replica = self.policy.choose(token_ids, self.outstanding)
             if replica not in self.backends:
-                raise ValueError(f"policy selected unknown replica: {replica}")
+                raise RuntimeError(f"policy selected unknown replica: {replica}")
             self.outstanding[replica] += 1
             overhead = time.perf_counter() - started
 
@@ -89,12 +89,25 @@ class CompletionRouter:
                 self.outstanding[replica] -= 1
 
 
+def parse_backends(items: Sequence[str]) -> dict[str, str]:
+    backends: dict[str, str] = {}
+    for item in items:
+        name, separator, url = item.partition("=")
+        if not separator or not name or not url:
+            raise ValueError(f"backend must be NAME=BASE_URL: {item!r}")
+        if name in backends:
+            raise ValueError(f"duplicate backend name: {name}")
+        backends[name] = url
+    return backends
+
+
 def build_policy(
     name: str,
     replicas: Sequence[str],
     *,
     block_size: int,
     load_factor: float = 1.25,
+    max_prefix_blocks: int | None = None,
 ) -> RoutingPolicy:
     if name == "round_robin":
         return RoundRobin(replicas)
@@ -103,6 +116,7 @@ def build_policy(
             replicas,
             block_size=block_size,
             load_factor=load_factor,
+            max_prefix_blocks=max_prefix_blocks,
         )
     raise ValueError(f"unknown policy: {name}")
 
@@ -112,7 +126,15 @@ def create_app(router: CompletionRouter) -> FastAPI:
 
     @app.post("/v1/completions")
     async def completions(request: Request) -> Response:
-        payload = await request.json()
+        try:
+            payload = await request.json()
+        except ValueError:
+            return JSONResponse(status_code=400, content={"error": "request body must be JSON"})
+        if not isinstance(payload, dict):
+            return JSONResponse(
+                status_code=400,
+                content={"error": "request body must be a JSON object"},
+            )
         try:
             result = await router.forward(payload)
         except (TypeError, ValueError) as error:
@@ -145,17 +167,26 @@ def main() -> None:
     parser.add_argument("--revision", required=True)
     parser.add_argument("--block-size", type=int, default=128)
     parser.add_argument("--load-factor", type=float, default=1.25)
+    parser.add_argument(
+        "--max-prefix-blocks",
+        type=int,
+        help="hash at most this many leading blocks; default hashes every complete block",
+    )
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8080)
     args = parser.parse_args()
 
-    backends = dict(item.split("=", 1) for item in args.backend)
+    try:
+        backends = parse_backends(args.backend)
+    except ValueError as error:
+        parser.error(str(error))
     tokenizer = AutoTokenizer.from_pretrained(args.model, revision=args.revision)
     policy = build_policy(
         args.policy,
         list(backends),
         block_size=args.block_size,
         load_factor=args.load_factor,
+        max_prefix_blocks=args.max_prefix_blocks,
     )
     router = CompletionRouter(
         backends,

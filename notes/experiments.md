@@ -74,16 +74,48 @@ policy and seed was discarded.
 Gate 2 classification: **negative**. Prefix affinity improved both cache reuse and p50 TTFT only
 for seed 33, not for at least two of three seeds.
 
-The result is interpretable rather than tuned away. At the offered 0.5 requests/second, cold
-4K-token prefills exceeded the shared CPU service rate. Bounded-load spillover consequently sent
-some identical prefixes to both replicas. Seed 22 reached ten outstanding requests and produced
-severe queueing; its prefix-affinity run routed ten of sixteen measured requests to replica 2.
-This is the planned harmful case: affinity plus a shared-CPU overload can be worse than round
-robin even when the aggregate cache-capacity inequality holds.
+The result is interpretable rather than tuned away, but its main cause is placement skew rather
+than the affinity idea itself. Recomputing the policy's unloaded choice for each prefix, using
+only the tokenizer and `cachet/policies.py`, gives:
 
-`router_overhead_seconds` includes model tokenization and policy selection. During the seed-22
-overload, tokenization itself contended for the same CPU and must not be interpreted as hashing
-cost alone.
+| Prefix | Preferred replica |
+|---:|---|
+| 0 | replica-2 |
+| 1 | replica-2 |
+| 2 | replica-1 |
+| 3 | replica-2 |
+
+The measured records agree: prefix 2 never left replica 1, and prefixes 0, 1 and 3 reached
+replica 1 only by spillover. Replica 2's preferred working set was therefore
+3 × 3,968 = 11,904 tokens (93 blocks) against 10,880 tokens (85 blocks), so it evicted its own
+prefixes even with perfect affinity. It was also preferred by 75% of arrivals. With two
+replicas, the bounded-load rule caps a replica near `ceil(1.25 × total / 2)` outstanding
+requests, so spillover was unavoidable once a queue formed. That copied replica 2's prefixes onto
+replica 1 too. At the offered 0.5 requests/second, cold 4K-token prefills on the shared CPU
+turned this into severe queueing; seed 22 reached ten outstanding requests and routed ten of
+sixteen measured requests to replica 2.
+
+The aggregate inequality held but did not test the intended regime. Four uniformly hashed keys
+split 2–2 across two replicas with probability 6/16 = 37.5%; 3–1 occurs 50% of the time and 4–0
+12.5%. The prompts are identical across seeds, so the three seeds are three request orders over
+one placement, not three independent placement trials. New E1 outputs record
+`affinity_preferred_replicas`, `affinity_preferred_tokens_per_replica` and
+`affinity_preferred_placement_fits` in `workload_window` so this is visible before interpreting
+latency.
+
+Client-observed TTFT in the seed-22 prefix-affinity run includes substantial host contention.
+vLLM's own `time_to_first_token_seconds` histogram, summed across both replicas, averaged
+151.0 s per request, while the client measured 222.3 s. In the other five runs the two means
+agree within 0.4 s. The conclusion that affinity was worse for seed 22 still holds, since
+vLLM's mean was 32.4 s for round robin, but the published client p50 and p95 for that run
+overstate engine-side latency.
+
+`router_overhead_seconds` includes model tokenization, lock waits and policy selection. During
+the seed-22 overload it reached 13.9 s, so the benchmark process itself was starved of CPU. It
+must not be interpreted as hashing cost.
+
+Each seed ran round robin first and prefix affinity second. Caches were reset between runs, but
+policy order was not alternated.
 
 Raw per-request records, metric snapshots and aggregates are in `results/e1-2026-12-01.json`.
 The single required chart is `results/e1-2026-12-01.png`, generated with:

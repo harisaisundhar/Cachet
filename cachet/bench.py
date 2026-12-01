@@ -4,8 +4,12 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import importlib.metadata
 import json
+import os
+import platform
 import random
+import subprocess
 import sys
 import time
 from collections.abc import Mapping, Sequence
@@ -18,6 +22,7 @@ import httpx
 from transformers import AutoTokenizer
 
 from cachet.policies import PrefixAffinity, RoundRobin
+from cachet.router import parse_backends
 
 MODEL = "Qwen/Qwen2.5-0.5B-Instruct"
 MODEL_REVISION = "7ae557604adf67be50417f59c2c2f167def9a775"
@@ -71,11 +76,11 @@ def parse_metrics(text: str) -> dict[str, float]:
         "vllm:time_to_first_token_seconds_count": "ttft_count",
         "vllm:time_to_first_token_seconds_sum": "ttft_sum",
     }
-    values = {}
+    values: dict[str, float] = {}
     for line in text.splitlines():
         for prometheus_name, result_name in names.items():
             if line.startswith(f"{prometheus_name}{{"):
-                values[result_name] = float(line.rsplit(" ", 1)[1])
+                values[result_name] = values.get(result_name, 0) + float(line.rsplit(" ", 1)[1])
     return values
 
 
@@ -150,7 +155,8 @@ def plot_e1(result: Mapping[str, Any], output: str | Path) -> None:
     hit_axis.set_ylim(0, 1)
     hit_axis.set_title("Cache reuse: every seeded result")
     hit_axis.legend(fontsize=8)
-    figure.suptitle("E1 — M3 Max, two shared-CPU vLLM replicas")
+    machine = result.get("hardware", {}).get("machine", "unrecorded host")
+    figure.suptitle(f"E1 — {machine}, {result.get('replicas', '?')} vLLM replicas")
     figure.tight_layout()
     figure.savefig(output, dpi=180)
     plt.close(figure)
@@ -230,24 +236,42 @@ def _metric_delta(
     return {name: after.get(name, 0) - before.get(name, 0) for name in after}
 
 
+def _cpu_name() -> str:
+    try:
+        result = subprocess.run(
+            ["sysctl", "-n", "machdep.cpu.brand_string"],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return platform.processor() or platform.machine()
+    return result.stdout.strip()
+
+
+def _package_version(name: str) -> str | None:
+    try:
+        return importlib.metadata.version(name)
+    except importlib.metadata.PackageNotFoundError:
+        return None
+
+
 def _metadata() -> dict[str, Any]:
+    memory_bytes = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES")
     return {
         "result_type": "REAL VLLM",
         "run_at": datetime.now().astimezone().isoformat(),
         "command": " ".join(sys.argv),
         "hardware": {
-            "machine": "Apple M3 Max",
-            "memory_gib": 64,
-            "os": "macOS 26.7.3 (25G342)",
-            "accelerator": "none; CPU backend",
+            "machine": _cpu_name(),
+            "memory_gib": round(memory_bytes / 2**30),
+            "os": platform.platform(),
         },
         "software": {
-            "python": "3.12.16",
-            "vllm": "0.1.dev1+g08c86d273.cpu",
-            "vllm_commit": "08c86d27333cce0d8ac73c587e562394bf1ae0be",
+            "python": platform.python_version(),
+            "vllm_installed_in_bench_env": _package_version("vllm"),
             "model": MODEL,
             "model_revision": MODEL_REVISION,
-            "dtype": "bfloat16",
         },
     }
 
@@ -429,13 +453,23 @@ async def _run_e1_policy(
 
 
 async def run_e1(args: argparse.Namespace) -> None:
+    if len(set(args.seed)) != len(args.seed):
+        raise ValueError("seeds must be unique")
     tokenizer = AutoTokenizer.from_pretrained(MODEL, revision=MODEL_REVISION)
-    backends = dict(item.split("=", 1) for item in args.backend)
+    backends = parse_backends(args.backend)
     prompts = [
         _exact_text(tokenizer, f"e1-prefix-{prefix_id}", args.prefix_tokens)[0]
         for prefix_id in range(args.prefix_count)
     ]
     prefix_lengths = [len(_encode(tokenizer, prompt)) for prompt in prompts]
+    affinity = PrefixAffinity(list(backends), block_size=BLOCK_SIZE)
+    preferred_replicas = [affinity.choose(_encode(tokenizer, prompt), {}) for prompt in prompts]
+    preferred_tokens = {
+        name: sum(
+            length for length, replica in zip(prefix_lengths, preferred_replicas) if replica == name
+        )
+        for name in backends
+    }
     bytes_per_token = kv_bytes_per_token(
         layers=24,
         key_value_heads=2,
@@ -492,7 +526,7 @@ async def run_e1(args: argparse.Namespace) -> None:
         )
 
     affinity_has_more_hits = all(pair["hit_rate_improved"] for pair in paired)
-    if positive_seeds >= 2:
+    if positive_seeds * 2 > len(paired):
         classification = "positive"
     elif affinity_has_more_hits:
         classification = "neutral"
@@ -501,7 +535,7 @@ async def run_e1(args: argparse.Namespace) -> None:
 
     capacity_tokens = args.kv_cache_capacity_tokens
     cluster_tokens = len(backends) * capacity_tokens
-    workload_tokens = args.prefix_count * min(prefix_lengths)
+    workload_tokens = sum(prefix_lengths)
     result = {
         **_metadata(),
         "experiment": "E1 routing A/B",
@@ -519,6 +553,9 @@ async def run_e1(args: argparse.Namespace) -> None:
             "cluster_capacity_tokens": cluster_tokens,
             "per_replica_exceeded": workload_tokens > capacity_tokens,
             "cluster_capacity_sufficient": workload_tokens < cluster_tokens,
+            "affinity_preferred_replicas": preferred_replicas,
+            "affinity_preferred_tokens_per_replica": preferred_tokens,
+            "affinity_preferred_placement_fits": max(preferred_tokens.values()) <= capacity_tokens,
             "workload_bytes": workload_tokens * bytes_per_token,
             "per_replica_capacity_bytes": args.kv_cache_memory_bytes,
             "cluster_capacity_bytes": len(backends) * args.kv_cache_memory_bytes,

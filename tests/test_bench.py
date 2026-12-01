@@ -57,6 +57,15 @@ vllm:time_to_first_token_seconds_sum{engine="0"} 1.25
     }
 
 
+def test_parse_metrics_sums_every_label_set():
+    metrics = """
+vllm:prefix_cache_hits_total{engine="0"} 10
+vllm:prefix_cache_hits_total{engine="1"} 5
+"""
+
+    assert parse_metrics(metrics) == {"prefix_cache_hits": 15}
+
+
 def test_request_summary_keeps_latency_variance_and_router_overhead():
     records = [
         {
