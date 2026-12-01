@@ -7,7 +7,7 @@ dependencies = [
     "fastapi>=0.121,<1",
     "httpx>=0.28,<1",
     "prometheus-client>=0.23,<1",
-    "transformers>=4.57,<5",
+    "transformers>=5.24.1,<6",
     "uvicorn>=0.38,<1",
 ]
 
@@ -22,6 +22,7 @@ dev = [
 [tool.pytest.ini_options]
 addopts = "-q"
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 
 [tool.ruff]
