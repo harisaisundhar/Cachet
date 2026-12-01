@@ -1,0 +1,79 @@
+{
+  "result_type": "REAL VLLM",
+  "run_date": "2026-12-01",
+  "hardware": {
+    "machine": "Apple M3 Max",
+    "memory_gib": 64,
+    "os": "macOS 26.7.3 (25G342)",
+    "accelerator": "none; two CPU processes sharing one machine"
+  },
+  "software": {
+    "python": "3.12.16",
+    "vllm": "0.1.dev1+g08c86d273.cpu",
+    "vllm_commit": "08c86d27333cce0d8ac73c587e562394bf1ae0be",
+    "model": "Qwen/Qwen2.5-0.5B-Instruct",
+    "model_revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+    "dtype": "bfloat16"
+  },
+  "replicas": [
+    {
+      "port": 8001,
+      "omp_cores": [0, 1, 2, 3, 4, 5, 6],
+      "kv_cache_memory_bytes": 134217728,
+      "kv_cache_capacity_tokens": 10880,
+      "command": "VLLM_CPU_OMP_THREADS_BIND=0-6 .venv/bin/vllm serve Qwen/Qwen2.5-0.5B-Instruct --revision 7ae557604adf67be50417f59c2c2f167def9a775 --dtype bfloat16 --enable-prefix-caching --kv-cache-memory-bytes 134217728 --max-model-len 4608 --max-num-seqs 2 --port 8001",
+      "benchmark_result": "results/gate1-r1.json",
+      "duration_seconds": 600.8667377919774,
+      "completed_requests": 24,
+      "failed_requests": 0,
+      "metrics_after": {
+        "prefix_cache_queries_tokens": 6144,
+        "prefix_cache_hits_tokens": 0,
+        "ttft_observations": 24
+      },
+      "rss_kib": {
+        "start": 3714976,
+        "end": 3663104
+      }
+    },
+    {
+      "port": 8002,
+      "omp_cores": [8, 9, 10, 11, 12, 13, 14],
+      "kv_cache_memory_bytes": 134217728,
+      "kv_cache_capacity_tokens": 10880,
+      "command": "VLLM_CPU_OMP_THREADS_BIND=8-14 .venv/bin/vllm serve Qwen/Qwen2.5-0.5B-Instruct --revision 7ae557604adf67be50417f59c2c2f167def9a775 --dtype bfloat16 --enable-prefix-caching --kv-cache-memory-bytes 134217728 --max-model-len 4608 --max-num-seqs 2 --port 8002",
+      "benchmark_result": "results/gate1-r2.json",
+      "duration_seconds": 600.8523731250316,
+      "completed_requests": 24,
+      "failed_requests": 0,
+      "metrics_after": {
+        "prefix_cache_queries_tokens": 6144,
+        "prefix_cache_hits_tokens": 0,
+        "ttft_observations": 24
+      },
+      "rss_kib": {
+        "start": 3729216,
+        "end": 3682416
+      }
+    }
+  ],
+  "load": {
+    "dataset": "vllm bench serve random",
+    "input_tokens_per_request": 256,
+    "output_tokens_per_request": 4,
+    "requests_per_replica": 24,
+    "request_rate_per_second": 0.04,
+    "max_concurrency": 1,
+    "benchmark_command_pattern": ".venv/bin/vllm bench serve --backend openai --base-url http://127.0.0.1:<port> --endpoint /v1/completions --model Qwen/Qwen2.5-0.5B-Instruct --dataset-name random --random-input-len 256 --random-output-len 4 --num-prompts 24 --request-rate 0.04 --max-concurrency 1 --seed <seed> --save-result --result-dir results --result-filename <file>"
+  },
+  "memory": {
+    "swapins_before": 0,
+    "swapouts_before": 0,
+    "swapins_after": 0,
+    "swapouts_after": 0
+  },
+  "gate": {
+    "passed": true,
+    "reason": "Both replicas remained healthy for more than 600 seconds under light load, completed all 48 requests without failure, exposed independent metrics, and caused no swapping."
+  }
+}
