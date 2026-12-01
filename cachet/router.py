@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import asyncio
 import json
 import time
@@ -12,6 +13,9 @@ from typing import Any, Protocol
 import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response
+from transformers import AutoTokenizer
+
+from cachet.policies import PrefixAffinity, RoundRobin
 
 
 class RoutingPolicy(Protocol):
@@ -85,6 +89,24 @@ class CompletionRouter:
                 self.outstanding[replica] -= 1
 
 
+def build_policy(
+    name: str,
+    replicas: Sequence[str],
+    *,
+    block_size: int,
+    load_factor: float = 1.25,
+) -> RoutingPolicy:
+    if name == "round_robin":
+        return RoundRobin(replicas)
+    if name == "prefix_affinity":
+        return PrefixAffinity(
+            replicas,
+            block_size=block_size,
+            load_factor=load_factor,
+        )
+    raise ValueError(f"unknown policy: {name}")
+
+
 def create_app(router: CompletionRouter) -> FastAPI:
     app = FastAPI(title="Cachet", docs_url=None, redoc_url=None)
 
@@ -109,3 +131,42 @@ def create_app(router: CompletionRouter) -> FastAPI:
         )
 
     return app
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--backend", action="append", required=True, help="NAME=BASE_URL")
+    parser.add_argument(
+        "--policy",
+        choices=("round_robin", "prefix_affinity"),
+        required=True,
+    )
+    parser.add_argument("--model", default="Qwen/Qwen2.5-0.5B-Instruct")
+    parser.add_argument("--revision", required=True)
+    parser.add_argument("--block-size", type=int, default=128)
+    parser.add_argument("--load-factor", type=float, default=1.25)
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=8080)
+    args = parser.parse_args()
+
+    backends = dict(item.split("=", 1) for item in args.backend)
+    tokenizer = AutoTokenizer.from_pretrained(args.model, revision=args.revision)
+    policy = build_policy(
+        args.policy,
+        list(backends),
+        block_size=args.block_size,
+        load_factor=args.load_factor,
+    )
+    router = CompletionRouter(
+        backends,
+        policy,
+        tokenize=lambda prompt: tokenizer.encode(prompt, add_special_tokens=False),
+    )
+
+    import uvicorn
+
+    uvicorn.run(create_app(router), host=args.host, port=args.port)
+
+
+if __name__ == "__main__":
+    main()

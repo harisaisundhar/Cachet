@@ -2,7 +2,7 @@ import httpx
 import pytest
 
 from cachet.policies import PrefixAffinity, RoundRobin
-from cachet.router import CompletionRouter, create_app
+from cachet.router import CompletionRouter, build_policy, create_app
 
 
 async def test_request_counter_decreases_after_success():
@@ -86,3 +86,13 @@ async def test_proxy_exposes_non_streaming_completions_only():
     assert chat.status_code == 404
     await proxy_client.aclose()
     await backend_client.aclose()
+
+
+def test_router_policy_configuration_rejects_unknown_names():
+    assert isinstance(build_policy("round_robin", ["one"], block_size=128), RoundRobin)
+    assert isinstance(
+        build_policy("prefix_affinity", ["one"], block_size=128),
+        PrefixAffinity,
+    )
+    with pytest.raises(ValueError, match="unknown policy"):
+        build_policy("random", ["one"], block_size=128)
