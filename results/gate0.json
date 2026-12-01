@@ -1,0 +1,441 @@
+{
+  "result_type": "REAL VLLM",
+  "run_at": "2026-12-01T17:25:23.953155+05:30",
+  "hardware": {
+    "machine": "Apple M3 Max",
+    "memory_gib": 64,
+    "os": "macOS 26.7.3 (25G342)",
+    "accelerator": "none; CPU backend"
+  },
+  "software": {
+    "python": "3.12.16",
+    "vllm": "0.1.dev1+g08c86d273.cpu",
+    "vllm_commit": "08c86d27333cce0d8ac73c587e562394bf1ae0be",
+    "torch": "2.14.0",
+    "transformers": "5.24.1"
+  },
+  "model": {
+    "id": "Qwen/Qwen2.5-0.5B-Instruct",
+    "revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+    "dtype": "bfloat16"
+  },
+  "server": {
+    "replicas": 1,
+    "port": 8000,
+    "max_model_len": 4096,
+    "max_num_seqs": 4,
+    "kv_cache_cap_gib": 1,
+    "kv_cache_capacity_tokens": 87296,
+    "block_size_tokens": 128,
+    "omp_threads": 15,
+    "command": "VLLM_CPU_KVCACHE_SPACE=1 VLLM_CPU_OMP_THREADS_BIND=auto .venv/bin/vllm serve Qwen/Qwen2.5-0.5B-Instruct --revision 7ae557604adf67be50417f59c2c2f167def9a775 --dtype bfloat16 --enable-prefix-caching --max-model-len 4096 --max-num-seqs 4 --port 8000"
+  },
+  "request": {
+    "endpoint": "/v1/completions",
+    "prompt_kind": "synthetic repeated raw text",
+    "prompt_tokens": 2308,
+    "max_tokens": 4,
+    "temperature": 0,
+    "seed": 0
+  },
+  "metrics_before": {
+    "vllm:prefix_cache_queries_total": 0.0,
+    "vllm:prefix_cache_hits_total": 0.0,
+    "vllm:time_to_first_token_seconds_count": 0.0,
+    "vllm:time_to_first_token_seconds_sum": 0.0
+  },
+  "warmup_discarded": {
+    "index": "warmup-discarded",
+    "client_ttft_seconds": 5.339315749995876,
+    "client_total_seconds": 5.470719916978851,
+    "response_chunks": [
+      {
+        "id": "cmpl-b5fd3773997dea8e",
+        "object": "text_completion",
+        "created": 1796126117,
+        "model": "Qwen/Qwen2.5-0.5B-Instruct",
+        "choices": [
+          {
+            "index": 0,
+            "text": " Cache",
+            "logprobs": null,
+            "finish_reason": null,
+            "stop_reason": null,
+            "prompt_token_ids": null,
+            "token_ids": null,
+            "weight_versions": null
+          }
+        ],
+        "kv_transfer_params": null
+      },
+      {
+        "id": "cmpl-b5fd3773997dea8e",
+        "object": "text_completion",
+        "created": 1796126117,
+        "model": "Qwen/Qwen2.5-0.5B-Instruct",
+        "choices": [
+          {
+            "index": 0,
+            "text": "-aware",
+            "logprobs": null,
+            "finish_reason": null,
+            "stop_reason": null,
+            "prompt_token_ids": null,
+            "token_ids": null,
+            "weight_versions": null
+          }
+        ],
+        "kv_transfer_params": null
+      },
+      {
+        "id": "cmpl-b5fd3773997dea8e",
+        "object": "text_completion",
+        "created": 1796126117,
+        "model": "Qwen/Qwen2.5-0.5B-Instruct",
+        "choices": [
+          {
+            "index": 0,
+            "text": " routing",
+            "logprobs": null,
+            "finish_reason": null,
+            "stop_reason": null,
+            "prompt_token_ids": null,
+            "token_ids": null,
+            "weight_versions": null
+          }
+        ],
+        "kv_transfer_params": null
+      },
+      {
+        "id": "cmpl-b5fd3773997dea8e",
+        "object": "text_completion",
+        "created": 1796126117,
+        "model": "Qwen/Qwen2.5-0.5B-Instruct",
+        "choices": [
+          {
+            "index": 0,
+            "text": " keeps",
+            "logprobs": null,
+            "finish_reason": "length",
+            "stop_reason": null,
+            "prompt_token_ids": null,
+            "token_ids": null,
+            "weight_versions": null
+          }
+        ],
+        "system_fingerprint": "vllm-0.1.dev1+g08c86d273-63e0d177",
+        "kv_transfer_params": null
+      }
+    ]
+  },
+  "metrics_after_warmup": {
+    "vllm:prefix_cache_queries_total": 2308.0,
+    "vllm:prefix_cache_hits_total": 0.0,
+    "vllm:time_to_first_token_seconds_count": 1.0,
+    "vllm:time_to_first_token_seconds_sum": 5.337684154510498
+  },
+  "measured_requests": [
+    {
+      "index": 1,
+      "client_ttft_seconds": 0.05566854198696092,
+      "client_total_seconds": 0.18670920899603516,
+      "response_chunks": [
+        {
+          "id": "cmpl-a2db7958ac27674f",
+          "object": "text_completion",
+          "created": 1796126123,
+          "model": "Qwen/Qwen2.5-0.5B-Instruct",
+          "choices": [
+            {
+              "index": 0,
+              "text": " Cache",
+              "logprobs": null,
+              "finish_reason": null,
+              "stop_reason": null,
+              "prompt_token_ids": null,
+              "token_ids": null,
+              "weight_versions": null
+            }
+          ],
+          "kv_transfer_params": null
+        },
+        {
+          "id": "cmpl-a2db7958ac27674f",
+          "object": "text_completion",
+          "created": 1796126123,
+          "model": "Qwen/Qwen2.5-0.5B-Instruct",
+          "choices": [
+            {
+              "index": 0,
+              "text": "-aware",
+              "logprobs": null,
+              "finish_reason": null,
+              "stop_reason": null,
+              "prompt_token_ids": null,
+              "token_ids": null,
+              "weight_versions": null
+            }
+          ],
+          "kv_transfer_params": null
+        },
+        {
+          "id": "cmpl-a2db7958ac27674f",
+          "object": "text_completion",
+          "created": 1796126123,
+          "model": "Qwen/Qwen2.5-0.5B-Instruct",
+          "choices": [
+            {
+              "index": 0,
+              "text": " routing",
+              "logprobs": null,
+              "finish_reason": null,
+              "stop_reason": null,
+              "prompt_token_ids": null,
+              "token_ids": null,
+              "weight_versions": null
+            }
+          ],
+          "kv_transfer_params": null
+        },
+        {
+          "id": "cmpl-a2db7958ac27674f",
+          "object": "text_completion",
+          "created": 1796126123,
+          "model": "Qwen/Qwen2.5-0.5B-Instruct",
+          "choices": [
+            {
+              "index": 0,
+              "text": " keeps",
+              "logprobs": null,
+              "finish_reason": "length",
+              "stop_reason": null,
+              "prompt_token_ids": null,
+              "token_ids": null,
+              "weight_versions": null
+            }
+          ],
+          "system_fingerprint": "vllm-0.1.dev1+g08c86d273-63e0d177",
+          "kv_transfer_params": null
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "client_ttft_seconds": 0.0557459169649519,
+      "client_total_seconds": 0.18745958397630602,
+      "response_chunks": [
+        {
+          "id": "cmpl-a9fb473627fb82a9",
+          "object": "text_completion",
+          "created": 1796126123,
+          "model": "Qwen/Qwen2.5-0.5B-Instruct",
+          "choices": [
+            {
+              "index": 0,
+              "text": " Cache",
+              "logprobs": null,
+              "finish_reason": null,
+              "stop_reason": null,
+              "prompt_token_ids": null,
+              "token_ids": null,
+              "weight_versions": null
+            }
+          ],
+          "kv_transfer_params": null
+        },
+        {
+          "id": "cmpl-a9fb473627fb82a9",
+          "object": "text_completion",
+          "created": 1796126123,
+          "model": "Qwen/Qwen2.5-0.5B-Instruct",
+          "choices": [
+            {
+              "index": 0,
+              "text": "-aware",
+              "logprobs": null,
+              "finish_reason": null,
+              "stop_reason": null,
+              "prompt_token_ids": null,
+              "token_ids": null,
+              "weight_versions": null
+            }
+          ],
+          "kv_transfer_params": null
+        },
+        {
+          "id": "cmpl-a9fb473627fb82a9",
+          "object": "text_completion",
+          "created": 1796126123,
+          "model": "Qwen/Qwen2.5-0.5B-Instruct",
+          "choices": [
+            {
+              "index": 0,
+              "text": " routing",
+              "logprobs": null,
+              "finish_reason": null,
+              "stop_reason": null,
+              "prompt_token_ids": null,
+              "token_ids": null,
+              "weight_versions": null
+            }
+          ],
+          "kv_transfer_params": null
+        },
+        {
+          "id": "cmpl-a9fb473627fb82a9",
+          "object": "text_completion",
+          "created": 1796126123,
+          "model": "Qwen/Qwen2.5-0.5B-Instruct",
+          "choices": [
+            {
+              "index": 0,
+              "text": " keeps",
+              "logprobs": null,
+              "finish_reason": "length",
+              "stop_reason": null,
+              "prompt_token_ids": null,
+              "token_ids": null,
+              "weight_versions": null
+            }
+          ],
+          "system_fingerprint": "vllm-0.1.dev1+g08c86d273-63e0d177",
+          "kv_transfer_params": null
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "client_ttft_seconds": 0.05576595797901973,
+      "client_total_seconds": 0.18507766700349748,
+      "response_chunks": [
+        {
+          "id": "cmpl-afa74fb33bea7456",
+          "object": "text_completion",
+          "created": 1796126123,
+          "model": "Qwen/Qwen2.5-0.5B-Instruct",
+          "choices": [
+            {
+              "index": 0,
+              "text": " Cache",
+              "logprobs": null,
+              "finish_reason": null,
+              "stop_reason": null,
+              "prompt_token_ids": null,
+              "token_ids": null,
+              "weight_versions": null
+            }
+          ],
+          "kv_transfer_params": null
+        },
+        {
+          "id": "cmpl-afa74fb33bea7456",
+          "object": "text_completion",
+          "created": 1796126123,
+          "model": "Qwen/Qwen2.5-0.5B-Instruct",
+          "choices": [
+            {
+              "index": 0,
+              "text": "-aware",
+              "logprobs": null,
+              "finish_reason": null,
+              "stop_reason": null,
+              "prompt_token_ids": null,
+              "token_ids": null,
+              "weight_versions": null
+            }
+          ],
+          "kv_transfer_params": null
+        },
+        {
+          "id": "cmpl-afa74fb33bea7456",
+          "object": "text_completion",
+          "created": 1796126123,
+          "model": "Qwen/Qwen2.5-0.5B-Instruct",
+          "choices": [
+            {
+              "index": 0,
+              "text": " routing",
+              "logprobs": null,
+              "finish_reason": null,
+              "stop_reason": null,
+              "prompt_token_ids": null,
+              "token_ids": null,
+              "weight_versions": null
+            }
+          ],
+          "kv_transfer_params": null
+        },
+        {
+          "id": "cmpl-afa74fb33bea7456",
+          "object": "text_completion",
+          "created": 1796126123,
+          "model": "Qwen/Qwen2.5-0.5B-Instruct",
+          "choices": [
+            {
+              "index": 0,
+              "text": " keeps",
+              "logprobs": null,
+              "finish_reason": "length",
+              "stop_reason": null,
+              "prompt_token_ids": null,
+              "token_ids": null,
+              "weight_versions": null
+            }
+          ],
+          "system_fingerprint": "vllm-0.1.dev1+g08c86d273-63e0d177",
+          "kv_transfer_params": null
+        }
+      ]
+    }
+  ],
+  "metrics_after_each_measured_request": [
+    {
+      "vllm:prefix_cache_queries_total": 4616.0,
+      "vllm:prefix_cache_hits_total": 2304.0,
+      "vllm:time_to_first_token_seconds_count": 2.0,
+      "vllm:time_to_first_token_seconds_sum": 5.392450332641602
+    },
+    {
+      "vllm:prefix_cache_queries_total": 6924.0,
+      "vllm:prefix_cache_hits_total": 4608.0,
+      "vllm:time_to_first_token_seconds_count": 3.0,
+      "vllm:time_to_first_token_seconds_sum": 5.447103261947632
+    },
+    {
+      "vllm:prefix_cache_queries_total": 9232.0,
+      "vllm:prefix_cache_hits_total": 6912.0,
+      "vllm:time_to_first_token_seconds_count": 4.0,
+      "vllm:time_to_first_token_seconds_sum": 5.502004146575928
+    }
+  ],
+  "kv_events_probe": {
+    "command_addition": "--kv-events-config '{\"enable_kv_cache_events\":true,\"publisher\":\"zmq\",\"endpoint\":\"tcp://*:5557\",\"topic\":\"kv-events\"}'",
+    "endpoint": "tcp://127.0.0.1:5557",
+    "event_count": 2,
+    "block_stored_count": 2,
+    "token_ids_available": true,
+    "observed_block_sizes": [
+      128
+    ],
+    "events": [
+      {
+        "type": "BlockStored",
+        "sequence": 0,
+        "block_hash_count": 16,
+        "token_id_count": 2048,
+        "token_ids_present": true,
+        "block_size": 128,
+        "medium": "GPU"
+      },
+      {
+        "type": "BlockStored",
+        "sequence": 1,
+        "block_hash_count": 2,
+        "token_id_count": 256,
+        "token_ids_present": true,
+        "block_size": 128,
+        "medium": "GPU"
+      }
+    ]
+  }
+}
