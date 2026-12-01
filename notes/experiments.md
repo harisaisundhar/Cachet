@@ -66,8 +66,8 @@ policy and seed was discarded.
 |---:|---|---:|---:|---:|---:|
 | 11 | round robin | 82.91% | 11.540 s | 18.170 s | 0.448 req/s |
 | 11 | prefix affinity | 78.89% | 4.886 s | 15.550 s | 0.375 req/s |
-| 22 | round robin | 82.91% | 43.195 s | 51.557 s | 0.201 req/s |
-| 22 | prefix affinity | 74.46% | 245.911 s | 256.655 s | 0.055 req/s |
+| 22 | round robin | 82.91% | 43.194 s | 51.557 s | 0.201 req/s |
+| 22 | prefix affinity | 74.46% | 245.911 s | 256.654 s | 0.055 req/s |
 | 33 | round robin | 55.94% | 19.831 s | 55.112 s | 0.177 req/s |
 | 33 | prefix affinity | 76.87% | 4.058 s | 14.598 s | 0.365 req/s |
 
